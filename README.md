@@ -7,15 +7,15 @@ addresses on Robinhood Chain, Arbitrum or Base, now or on a schedule. The route 
 the page and never leave it.
 
 ```text
-route  Robinhood Chain → 3 fresh addresses                         Neroway
+route  Robinhood Chain → 3 fresh addresses
 
-  ✓  Signed           route key derived from your 24-word seed, in this browser
-  ✓  Exchange in      ETH into W1; the deposit address is checked on a second host first
-  ✓  W1 confirmed     W1, a Monero wallet only this browser holds, reaches its confirmations
-  ✓  Split sent       W1 splits into W2a · W2b · W2c after the delay you chose
-  ✓  W2 confirmed
-  ◌  Exchange out     each W2 swaps out on its own: ETH, a dollar token, NVDA
-  ◌  Paid / Scheduled now, on a date, every day or every week
+  done  Signed            route key derived from your 24-word seed, in this browser
+  done  Exchange in       ETH into W1; the deposit address is checked on a second host first
+  done  W1 confirmed      W1, a Monero wallet only this browser holds, reaches its confirmations
+  done  Split sent        W1 splits into W2a, W2b and W2c after the delay you chose
+  done  W2 confirmed
+  now   Exchange out      each W2 swaps out on its own: ETH, a dollar token, NVDA
+  next  Paid / Scheduled  now, on a date, every day or every week
 ```
 
 No transaction on chain runs from the wallet that paid to the wallets that receive. Before you sign, the linkability
