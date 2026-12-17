@@ -1,76 +1,61 @@
-<div align="center">
+<img src="route.jpg" alt="Neroway: one route from Signed to Paid" width="100%">
 
-<img src="banner.jpg" alt="Neroway" width="100%">
+# Neroway
 
-**The route belongs to you.**
+Send ETH, dollar tokens or stock tokens through Monero wallets your browser makes, and receive them at fresh
+addresses on Robinhood Chain, Arbitrum or Base, now or on a schedule. The route belongs to you: its keys are made in
+the page and never leave it.
 
-Private sends and stock buys from Robinhood Chain, Arbitrum and Base, through two Monero layers your browser makes and keeps.
+```text
+route  Robinhood Chain → 3 fresh addresses                         Neroway
 
-<p>
-  <img src="https://img.shields.io/badge/Robinhood_Chain-4663-ff5f1f?style=flat-square&labelColor=08080a" alt="Robinhood Chain 4663">
-  <img src="https://img.shields.io/badge/Arbitrum-42161-ff5f1f?style=flat-square&labelColor=08080a" alt="Arbitrum 42161">
-  <img src="https://img.shields.io/badge/Base-8453-ff5f1f?style=flat-square&labelColor=08080a" alt="Base 8453">
-  <a href="https://github.com/neroway/contracts"><img src="https://img.shields.io/badge/Sourcify-exact_match-ff5f1f?style=flat-square&labelColor=08080a&logo=ethereum&logoColor=white" alt="Sourcify exact match"></a>
-  <a href="https://github.com/neroway/verify"><img src="https://img.shields.io/badge/verify-daily_report-ff5f1f?style=flat-square&labelColor=08080a" alt="Daily verify report"></a>
-  <img src="https://img.shields.io/badge/license-MIT-ff5f1f?style=flat-square&labelColor=08080a" alt="MIT">
-</p>
+  ✓  Signed           route key derived from your 24-word seed, in this browser
+  ✓  Exchange in      ETH into W1; the deposit address is checked on a second host first
+  ✓  W1 confirmed     W1, a Monero wallet only this browser holds, reaches its confirmations
+  ✓  Split sent       W1 splits into W2a · W2b · W2c after the delay you chose
+  ✓  W2 confirmed
+  ◌  Exchange out     each W2 swaps out on its own: ETH, a dollar token, NVDA
+  ◌  Paid / Scheduled now, on a date, every day or every week
+```
 
-</div>
+No transaction on chain runs from the wallet that paid to the wallets that receive. Before you sign, the linkability
+score reads the route for the five methods chain analysts use (timing, reused addresses, unusual amounts, a payout that
+equals the deposit, payouts that add up to it) and names the one change that lowers it most.
 
----
+## Where each step lives
 
-A payment on a public chain leaves a line from the wallet that sent it to the wallet that received it. Neroway breaks
-that line with Monero. Your browser makes a 24-word seed and keeps it encrypted; every route takes its own key from it.
-An exchange swaps your ETH into a Monero wallet derived in the browser, that wallet splits into up to four more, and each
-one swaps out to a fresh address on Robinhood Chain, Arbitrum or Base, now or on the schedule you choose. No transaction
-on chain runs from your wallet to theirs, and no key ever leaves the page.
+**Signed** · the keystore and both Monero wallets run in Web Workers of the page; one seed, one key per route
+(HKDF-SHA256), and the published vectors in [`app/vectors`](https://github.com/neroway/app/tree/main/vectors) rebuild
+every key from the mnemonic alone. → [app/web](https://github.com/neroway/app/tree/main/web)
 
-## How a route works
+**Exchange in and out** · a stateless proxy in front of ChangeNOW, Exolix and the 1Click hop, on two separate hosts; a
+deposit address is used only when both return the same one, and neither host writes a request, an address or an order
+id anywhere. → [app/proxy](https://github.com/neroway/app/tree/main/proxy)
 
-<div align="center"><img src="flow.png" alt="Your wallet, W1 in this browser, one to four W2 wallets, fresh addresses" width="100%"></div>
+**Scheduled and stock payouts** · RouteEscrow runs an order only when the route key signed it (EIP-712, `"Neroway"`
+version 1), each order once, inside its own time window; stock buys go through StockVenue at no more than 10% slippage
+against a Chainlink price no older than 26 hours. → [contracts](https://github.com/neroway/contracts)
 
-You build the route in the page: the source, the destinations, the split and the timing. The linkability score reads it
-for the five methods chain analysts use (timing, reused addresses, unusual amounts, a payout that equals the deposit,
-payouts that add up to it) and names the one change that lowers it most. Payouts that wait sit in RouteEscrow, which
-runs an order only when the route's own key signed it.
+**Checked every day** · read-only checks of every address, its wiring and its limits on all three chains, run by anyone
+with `npm run verify`, with a dated report every day. → [verify](https://github.com/neroway/verify) ·
+ABIs and a runnable example → [interfaces](https://github.com/neroway/interfaces)
 
-## What the contracts enforce
+## On chain
 
-| Rule | How |
-| --- | --- |
-| Only your orders run | Every escrow order is EIP-712 signed by the route key, domain `"Neroway"` version 1, bound to the chain and the escrow |
-| Each order runs once | Every order has an index that can be used once; unused indices can be cancelled with a signed invalidation |
-| Your time window | `notBefore` and `expiry` in each order; nothing runs outside them |
-| Stock buys at a fair price | At most 10% slippage, a signed minimum, and a Chainlink price no older than 26 hours |
-| Deposits reach their route | Each route deposits to its own Receiver, which moves funds only when the escrow calls it |
-| One address on every chain | RouteEscrow and the Receiver implementation share one address on all three chains, so a route's Receiver does too |
+RouteEscrow [`0x5f400b0e0A3D8Aa6d5f4C89A917b7701729d33ab`](https://robinhoodchain.blockscout.com/address/0x5f400b0e0A3D8Aa6d5f4C89A917b7701729d33ab)
+and its Receiver [`0x015Dc9d245AC5D3F19D36E5056c52Dc1369d17eB`](https://robinhoodchain.blockscout.com/address/0x015Dc9d245AC5D3F19D36E5056c52Dc1369d17eB)
+share one address on Robinhood Chain ([4663](https://robinhoodchain.blockscout.com/address/0x5f400b0e0A3D8Aa6d5f4C89A917b7701729d33ab)),
+Arbitrum ([42161](https://arbiscan.io/address/0x5f400b0e0A3D8Aa6d5f4C89A917b7701729d33ab)) and Base
+([8453](https://basescan.org/address/0x5f400b0e0A3D8Aa6d5f4C89A917b7701729d33ab)), so a route deposits to the same Receiver
+on every chain. On Robinhood Chain they work with
+StockVenue [`0x8A35…EF0a`](https://robinhoodchain.blockscout.com/address/0x8A35c7E66d4bD011D71CCF4Da2C6e055b27dEF0a),
+FeedRegistry [`0x362D…4373`](https://robinhoodchain.blockscout.com/address/0x362D8985B08E59B28Ac93b66BBa6F4A3F1424373) and
+BuybackVault [`0x5E9e…E9D7`](https://robinhoodchain.blockscout.com/address/0x5E9eC87b5Ce47B8D07ea95Fcc45c4A878367E9D7).
+Every one is an exact match on Sourcify.
 
-## Fees
+Fees sit inside the exchange rates: up to 0.5% on the way in and up to 0.4% on the way out. Each week 90% of them goes
+to the BuybackVault, which buys the Neroway token every hour and sends it to `0x…dEaD`.
 
-| What | Fee |
-| --- | --- |
-| Exchange in | Up to 0.5%, inside the exchange rate |
-| Exchange out | Up to 0.4%, inside the exchange rate |
-| Escrow orders | A relayer fee fixed in each order you sign, paid to whoever submits it |
-| Where fees go | Each week 90% goes to the BuybackVault, which buys the Neroway token every hour and burns it; 10% to operations |
-
-## Repositories
-
-| Repository | What it holds |
-| --- | --- |
-| [contracts](https://github.com/neroway/contracts) | RouteEscrow, Receiver, StockVenue, FeedRegistry and BuybackVault exactly as deployed, with unit, invariant, adversarial and fork tests |
-| [interfaces](https://github.com/neroway/interfaces) | ABIs and addresses per chain, with a runnable example that reads a route's Receiver on all three chains |
-| [verify](https://github.com/neroway/verify) | Read-only checks of the live deployment you can run yourself, and a dated report every day |
-| [app](https://github.com/neroway/app) | The browser app (keystore and Monero wallets in Web Workers) and the two-host provider proxy |
-
-## Contracts
-
-| Contract | Chains | Address |
-| --- | --- | --- |
-| RouteEscrow | Robinhood Chain, Arbitrum, Base | [`0x5f400b0e0A3D8Aa6d5f4C89A917b7701729d33ab`](https://robinhoodchain.blockscout.com/address/0x5f400b0e0A3D8Aa6d5f4C89A917b7701729d33ab) |
-| Receiver | Robinhood Chain, Arbitrum, Base | [`0x015Dc9d245AC5D3F19D36E5056c52Dc1369d17eB`](https://robinhoodchain.blockscout.com/address/0x015Dc9d245AC5D3F19D36E5056c52Dc1369d17eB) |
-| StockVenue | Robinhood Chain | [`0x8A35c7E66d4bD011D71CCF4Da2C6e055b27dEF0a`](https://robinhoodchain.blockscout.com/address/0x8A35c7E66d4bD011D71CCF4Da2C6e055b27dEF0a) |
-| FeedRegistry | Robinhood Chain | [`0x362D8985B08E59B28Ac93b66BBa6F4A3F1424373`](https://robinhoodchain.blockscout.com/address/0x362D8985B08E59B28Ac93b66BBa6F4A3F1424373) |
-| BuybackVault | Robinhood Chain | [`0x5E9eC87b5Ce47B8D07ea95Fcc45c4A878367E9D7`](https://robinhoodchain.blockscout.com/address/0x5E9eC87b5Ce47B8D07ea95Fcc45c4A878367E9D7) |
-
-Every contract is an exact match on [Sourcify](https://repo.sourcify.dev/4663/0x5f400b0e0A3D8Aa6d5f4C89A917b7701729d33ab) on each chain it runs on. [All addresses](https://github.com/neroway/interfaces/tree/main/deployments) · `git clone https://github.com/neroway/verify && cd verify && npm install && npm run verify` checks them against the chain.
+```bash
+git clone https://github.com/neroway/verify && cd verify && npm install && npm run verify
+```
